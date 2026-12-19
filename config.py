@@ -8,10 +8,12 @@ class Config:
     """Application configuration loaded from environment variables."""
 
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-prod")
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL",
-        "sqlite:///meditrack.db",
+    _default_db = (
+        "sqlite:////tmp/meditrack.db"
+        if os.getenv("VERCEL")
+        else "sqlite:///meditrack.db"
     )
+    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", _default_db)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     if SQLALCHEMY_DATABASE_URI.startswith("mysql"):
         SQLALCHEMY_ENGINE_OPTIONS = {
