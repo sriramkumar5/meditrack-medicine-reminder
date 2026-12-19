@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Schedule - MediTrack{% endblock %}
+{% block content %}
+<div class="flex min-h-screen">
+  {% include "_user_sidebar.html" %}
+  <main class="flex-1 p-6 lg:p-8 max-w-6xl mx-auto w-full">
+    <h1 class="text-2xl font-bold text-slate-900 mb-6">Medicine Scheduling</h1>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-8">
+      <h2 class="text-lg font-bold text-slate-900 mb-4">Set Reminder Time</h2>
+      <form method="POST" class="grid md:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Select Medicine *</label>
+          <select name="medicine_id" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+            {% for m in medicines %}
+              <option value="{{ m.medicine_id }}">{{ m.medicine_name }} ({{ m.dosage }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Reminder Time *</label>
+          <input type="time" name="reminder_time" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Frequency</label>
+          <select name="frequency" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+            <option>Daily</option>
+            <option>Morning</option>
+            <option>Afternoon</option>
+            <option>Evening</option>
+            <option>Night</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm">Create Schedule</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+          <tr>
+            <th class="p-4">Medicine</th>
+            <th class="p-4">Time</th>
+            <th class="p-4">Frequency</th>
+            <th class="p-4">Repeat Days</th>
+            <th class="p-4">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for s in schedules %}
+          <tr>
+            <td class="p-4 font-semibold text-slate-900">{{ s.medicine.medicine_name }}</td>
+            <td class="p-4 font-semibold text-teal-700">{{ s.reminder_time.strftime('%I:%M %p') }}</td>
+            <td class="p-4">{{ s.frequency }}</td>
+            <td class="p-4 text-xs text-slate-500">{{ s.repeat_days }}</td>
+            <td class="p-4">
+              <form method="POST" action="{{ url_for('delete_schedule', schedule_id=s.schedule_id) }}">
+                <button class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="p-6 text-center text-slate-400">No schedules created yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}

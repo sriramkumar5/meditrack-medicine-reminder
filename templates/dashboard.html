@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - MediTrack{% endblock %}
+{% block content %}
+<div class="flex min-h-screen">
+  {% include "_user_sidebar.html" %}
+  <main class="flex-1 p-6 lg:p-8 max-w-7xl mx-auto w-full">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Welcome back, {{ current_user.name }}</h1>
+        <p class="text-sm text-slate-500">{{ today.strftime('%A, %d %B %Y') }}</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="{{ url_for('medicines') }}" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">+ Add Medicine</a>
+        <a href="{{ url_for('export_reports_pdf', period='weekly') }}" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm">Export PDF Report</a>
+      </div>
+    </div>
+
+    <!-- 4 KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Total Medicines</p>
+        <p class="text-3xl font-bold text-slate-900 mt-2">{{ total_medicines }}</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-emerald-600 uppercase">Taken Today</p>
+        <p class="text-3xl font-bold text-emerald-600 mt-2">{{ taken_today }}</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-amber-600 uppercase">Pending</p>
+        <p class="text-3xl font-bold text-amber-500 mt-2">{{ pending_today }}</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold text-rose-600 uppercase">Missed</p>
+        <p class="text-3xl font-bold text-rose-600 mt-2">{{ missed_today }}</p>
+      </div>
+    </div>
+
+    <!-- Main 2-column section -->
+    <div class="grid lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">Today's Medication Schedule</h2>
+        {% if today_trackings %}
+          <div class="space-y-3">
+            {% for trk in today_trackings %}
+              {% set rem = trk.reminder %}
+              {% set med = rem.schedule.medicine %}
+              <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-slate-900">{{ med.medicine_name }}</span>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 font-semibold">{{ med.food_instruction }}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">{{ med.dosage }} • {{ rem.reminder_datetime.strftime('%I:%M %p') }}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  {% if trk.medicine_status in ['Pending', 'Snoozed'] %}
+                    <form method="POST" action="{{ url_for('update_tracking', tracking_id=trk.tracking_id, action='taken') }}">
+                      <button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Taken</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('update_tracking', tracking_id=trk.tracking_id, action='snooze') }}">
+                      <button class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Snooze</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('update_tracking', tracking_id=trk.tracking_id, action='missed') }}">
+                      <button class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Missed</button>
+                    </form>
+                  {% else %}
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold
+                      {% if trk.medicine_status == 'Taken' %}bg-emerald-100 text-emerald-800
+                      {% else %}bg-rose-100 text-rose-800{% endif %}">
+                      {{ trk.medicine_status }}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-sm text-slate-500">No doses scheduled for today. <a href="{{ url_for('medicines') }}" class="text-teal-600 font-semibold underline">Add a medicine</a> to get started.</p>
+        {% endif %}
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 mb-1">Weekly Adherence</h2>
+          <p class="text-3xl font-bold text-teal-600 mb-4">{{ w_pct }}%</p>
+        </div>
+        <div class="relative h-56">
+          <canvas id="adherenceChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  new Chart(document.getElementById('adherenceChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Taken', 'Pending', 'Missed'],
+      datasets: [{
+        data: [{{ w_taken }}, {{ w_pending }}, {{ w_missed }}],
+        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+</script>
+{% endblock %}

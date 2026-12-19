@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Medicine History - MediTrack{% endblock %}
+{% block content %}
+<div class="flex min-h-screen">
+  {% include "_user_sidebar.html" %}
+  <main class="flex-1 p-6 lg:p-8 max-w-6xl mx-auto w-full">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <h1 class="text-2xl font-bold text-slate-900">Medicine History</h1>
+      <div class="flex gap-2">
+        {% for p, label in [('all', 'All'), ('today', 'Today'), ('weekly', 'Weekly'), ('monthly', 'Monthly')] %}
+          <a href="{{ url_for('history', period=p) }}" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border {% if period == p %}bg-teal-600 text-white border-teal-600{% else %}bg-white text-slate-600 border-slate-300{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+          <tr>
+            <th class="p-4">Date & Time</th>
+            <th class="p-4">Medicine</th>
+            <th class="p-4">Dosage</th>
+            <th class="p-4">Food</th>
+            <th class="p-4">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for trk in records %}
+          {% set rem = trk.reminder %}
+          {% set med = rem.schedule.medicine %}
+          <tr>
+            <td class="p-4 text-slate-600">{{ rem.reminder_datetime.strftime('%d %b %Y, %I:%M %p') }}</td>
+            <td class="p-4 font-semibold text-slate-900">{{ med.medicine_name }}</td>
+            <td class="p-4">{{ med.dosage }}</td>
+            <td class="p-4 text-xs">{{ med.food_instruction }}</td>
+            <td class="p-4">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold
+                {% if trk.medicine_status == 'Taken' %}bg-emerald-100 text-emerald-800
+                {% elif trk.medicine_status == 'Missed' %}bg-rose-100 text-rose-800
+                {% else %}bg-amber-100 text-amber-800{% endif %}">
+                {{ trk.medicine_status }}
+              </span>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="p-6 text-center text-slate-400">No history records found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}

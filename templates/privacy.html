@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy - MediTrack{% endblock %}
+{% block content %}
+<nav class="bg-white border-b border-slate-200 sticky top-0 z-30">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <a href="{{ url_for('home') }}" class="flex items-center gap-2 text-xl font-bold text-slate-900">
+      <span class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center">💊</span>
+      <span>MediTrack</span>
+    </a>
+    <a href="{{ url_for('home') }}" class="text-sm font-semibold text-teal-600 hover:underline">Back to Home</a>
+  </div>
+</nav>
+
+<main class="max-w-4xl mx-auto px-6 py-14 flex-1 space-y-6">
+  <div>
+    <h1 class="text-3xl font-bold text-slate-900">Privacy Policy</h1>
+    <p class="text-sm text-slate-500 mt-1">Effective Date: January 1, 2026</p>
+  </div>
+  <section class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 text-sm text-slate-600 leading-relaxed">
+    <h2 class="text-lg font-bold text-slate-900">1. Information We Collect</h2>
+    <p>We collect only the information you provide when registering and using MediTrack, including your name, email address, optional phone number, medicine schedules, and dose tracking responses (Taken, Snoozed, Missed).</p>
+    <h2 class="text-lg font-bold text-slate-900">2. How We Protect Your Data</h2>
+    <p>All passwords are stored using secure cryptographic hashing—never in plain text. Each user can only access and manage their own personal medicine records. Administrators cannot modify your prescriptions or dosages.</p>
+    <h2 class="text-lg font-bold text-slate-900">3. No Third-Party Data Selling</h2>
+    <p>We do not sell, rent, or share your personal health or medication records with third-party advertisers.</p>
+  </section>
+</main>
+
+{% include "_footer.html" %}
+{% endblock %}

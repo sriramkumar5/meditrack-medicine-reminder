@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MediTrack - Automated Medicine Reminder{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="fixed top-4 right-4 z-50 space-y-2 max-w-sm">
+        {% for category, msg in messages %}
+          <div class="px-4 py-3 rounded-xl shadow-lg text-sm font-medium border
+            {% if category == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-200
+            {% elif category == 'danger' %}bg-rose-50 text-rose-800 border-rose-200
+            {% elif category == 'warning' %}bg-amber-50 text-amber-800 border-amber-200
+            {% else %}bg-teal-50 text-teal-800 border-teal-200{% endif %}">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+
+  {% if current_user.is_authenticated and current_user.role == 'user' %}
+  <!-- In-App Alarm Modal -->
+  <div id="alarmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border-2 border-teal-500 animate-pulse">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center text-2xl">⏰</div>
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Medicine Reminder!</h3>
+          <p id="alarmTime" class="text-xs text-slate-500"></p>
+        </div>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-4 mb-5 border border-slate-200">
+        <p id="alarmMedName" class="text-xl font-bold text-slate-900"></p>
+        <p id="alarmDosage" class="text-sm text-slate-600 mt-1"></p>
+        <span id="alarmFood" class="inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-800"></span>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="respondAlarm('taken')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm">Taken</button>
+        <button onclick="respondAlarm('snooze')" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm">Snooze</button>
+        <button onclick="respondAlarm('missed')" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm">Missed</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentAlarmTrackingId = null;
+    let alarmInterval = null;
+    const shownIds = new Set();
+
+    function playAlarmBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 600);
+      } catch (e) {}
+    }
+
+    function requestBrowserNotifPermission() {
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+    }
+
+    function showBrowserNotification(item) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("MediTrack: " + item.medicine_name, {
+          body: `${item.dosage} • ${item.food_instruction} (${item.scheduled_time})`,
+        });
+      }
+    }
+
+    async function checkDueReminders() {
+      try {
+        const res = await fetch("{{ url_for('api_due_reminders') }}");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.due && data.due.length > 0) {
+          const item = data.due.find(d => !shownIds.has(d.tracking_id));
+          if (item) {
+            shownIds.add(item.tracking_id);
+            currentAlarmTrackingId = item.tracking_id;
+            document.getElementById("alarmMedName").textContent = item.medicine_name;
+            document.getElementById("alarmDosage").textContent = "Dosage: " + item.dosage;
+            document.getElementById("alarmFood").textContent = item.food_instruction;
+            document.getElementById("alarmTime").textContent = "Scheduled: " + item.scheduled_time;
+            document.getElementById("alarmModal").classList.remove("hidden");
+            playAlarmBeep();
+            alarmInterval = setInterval(playAlarmBeep, 3000);
+            showBrowserNotification(item);
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function respondAlarm(action) {
+      if (!currentAlarmTrackingId) return;
+      clearInterval(alarmInterval);
+      await fetch(`/tracking/${currentAlarmTrackingId}/${action}`, {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+      document.getElementById("alarmModal").classList.add("hidden");
+      location.reload();
+    }
+
+    requestBrowserNotifPermission();
+    checkDueReminders();
+    setInterval(checkDueReminders, 30000);
+  </script>
+  {% endif %}
+</body>
+</html>
